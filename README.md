@@ -6,7 +6,7 @@ Turn your exported Google Maps `Timeline.json` into a smooth **9:16 vertical tra
 
 - **Zero backend, zero uploads, zero tracking.** Your `Timeline.json` is parsed strictly inside your browser memory using the `File` API.
 - Only public map tiles (OpenStreetMap) are fetched to draw the background map. Three themes (**Warm Atlas**, **OpenStreetMap**, **Minimal Light**) are styled locally via an isolated Canvas 2D buffer with zero API keys.
-- Start & stop location names are resolved **offline** using a lazily loaded global **GeoNames `cities15000`** gazetteer (34,313 cities/towns worldwide, ~457 KB gzipped, CC BY 4.0) with a `1° × 1°` spatial index — zero user coordinates ever leave the device. An optional opt-in button fetches smaller villages/suburbs via OpenStreetMap Nominatim using rounded ~1 km coordinates (Home & Work zones are always skipped).
+- Start & stop location names are resolved **offline** using a lazily loaded global **GeoNames `cities15000`** gazetteer (34,313 cities/towns worldwide, ~443 KB gzipped, CC BY 4.0) with a `1° × 1°` spatial index — zero user coordinates ever leave the device. Any stop name can also be edited inline.
 - Home & Work locations (detected from `userLocationProfile.frequentPlaces` and inferred visits) are automatically trimmed from trip start/end points before rendering and video export.
 - `Timeline.json` is explicitly listed in `.gitignore` so personal location history is never committed.
 

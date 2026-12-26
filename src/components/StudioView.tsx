@@ -3,8 +3,6 @@ import {
   ArrowRight,
   Download,
   FileJson,
-  Loader2,
-  MapPin,
   Pause,
   Play,
   RotateCcw,
@@ -14,7 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { formatDateShort, formatKm, modeLabel, TRIP_PALETTE } from '../lib/geo';
-import { buildRouteTitle, resolveDetailedNamesForTrips } from '../lib/geocoder';
+import { buildRouteTitle } from '../lib/geocoder';
 import {
   exportAnimationVideo,
   type ExportProgress,
@@ -113,11 +111,6 @@ export function StudioView({
   const tileCacheRef = useRef<TileCache | null>(null);
   const drawTickRef = useRef(0);
   const [renderNonce, setRenderNonce] = useState(0);
-
-  // Opt-in reverse geocoding state
-  const [geocoding, setGeocoding] = useState(false);
-  const [geoProgress, setGeoProgress] = useState<{ done: number; total: number } | null>(null);
-  const geoAbortRef = useRef<AbortController | null>(null);
 
   // Export modal state
   const [exportOpen, setExportOpen] = useState(false);
@@ -266,39 +259,6 @@ export function StudioView({
       return true;
     });
   }, [timeline.trips, selectedYear, minDistanceKm, enabledModes, tripQuery]);
-
-  const handleResolveNames = async () => {
-    if (geocoding) {
-      geoAbortRef.current?.abort();
-      setGeocoding(false);
-      return;
-    }
-    const ctrl = new AbortController();
-    geoAbortRef.current = ctrl;
-    setGeocoding(true);
-    setGeoProgress({ done: 0, total: 0 });
-    try {
-      await resolveDetailedNamesForTrips(
-        filteredTripsForList.filter((t) => t.enabled),
-        timeline.privacyZones,
-        config.hidePrivacyZones,
-        config.privacyRadiusKm,
-        (done, total) => setGeoProgress({ done, total }),
-        (tripId, startName, endName) => {
-          onUpdateTrip(tripId, {
-            startName,
-            endName,
-            label: buildRouteTitle(startName, endName, `${startName} → ${endName}`),
-          });
-        },
-        ctrl.signal
-      );
-    } finally {
-      setGeocoding(false);
-      setGeoProgress(null);
-      geoAbortRef.current = null;
-    }
-  };
 
   const startExport = async () => {
     if (!tileCacheRef.current || schedule.items.length === 0) return;
@@ -741,37 +701,6 @@ export function StudioView({
                     </div>
                   </div>
                 </div>
-
-                {timeline.sourceFormat !== 'demo' && (
-                  <div className="inspector-section">
-                    <div className="section-label">Location names</div>
-                    <div className="geocode-card">
-                      <p>
-                        City names load offline. For smaller towns, fetch them from OpenStreetMap
-                        (uses rounded ~1 km points and skips Home &amp; Work).
-                      </p>
-                      <button
-                        className="btn btn-outline btn-sm"
-                        onClick={handleResolveNames}
-                        disabled={filteredTripsForList.length === 0}
-                      >
-                        {geocoding ? (
-                          <>
-                            <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} />
-                            {geoProgress
-                              ? `Stop ${geoProgress.done}/${geoProgress.total} — Cancel`
-                              : 'Looking up…'}
-                          </>
-                        ) : (
-                          <>
-                            <MapPin size={13} />
-                            Fetch town names (OSM)
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                )}
 
                 <div className="inspector-section">
                   <div className="section-label">Travel modes</div>

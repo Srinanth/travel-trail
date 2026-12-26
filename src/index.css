@@ -899,22 +899,6 @@ input[type='range'] {
   color: var(--bg-page);
 }
 
-/* Geocode helper strip */
-.geocode-card {
-  background: var(--bg-page);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.geocode-card p {
-  font-size: 0.76rem;
-  line-height: 1.45;
-  color: var(--text-secondary);
-}
-
 /* Trip rows */
 .trip-list {
   display: flex;
