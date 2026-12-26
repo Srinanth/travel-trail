@@ -877,7 +877,7 @@ export function StudioView({
                         updateConfig('showPrivacyRingPreview', !config.showPrivacyRingPreview)
                       }
                     >
-                      <span>Show hidden area circle (preview only)</span>
+                      <span>Show hidden area circle</span>
                       <span className={`switch ${config.showPrivacyRingPreview ? 'on' : ''}`} />
                     </div>
                   </div>
