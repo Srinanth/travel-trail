@@ -34,30 +34,25 @@ export function UploadScreen({
     <div className="landing">
       <header className="topbar">
         <div className="brand">
-          <img className="brand-icon" src="/icon.svg" alt="Trailback icon" />
-          <div className="brand-wordmark">
-            <span className="brand-name">Trailback</span>
-            <span className="brand-tagline">Timeline Atlas Studio</span>
-          </div>
+          <img className="brand-icon" src="/icon.svg" alt="Trailback" />
+          <span className="brand-name">Trailback</span>
         </div>
         <div className="topbar-right">
           <span className="privacy-badge">
             <ShieldCheck size={14} />
-            Runs entirely on your device
+            <span className="privacy-text">Stays on your device</span>
           </span>
         </div>
       </header>
 
       <main className="landing-main">
         <div className="landing-copy">
-          <span className="eyebrow">OpenStreetMap · Local Browser Export</span>
           <h1 className="landing-title">
-            Your year in motion, set like a <em>print atlas</em>
+            Animate your <em>Google Maps</em> history
           </h1>
           <p className="landing-lead">
-            Turn your exported Google Maps <code>Timeline.json</code> into a clean 9:16 travel reel
-            with start and stop labels, a running distance counter, and distinct route colors — no
-            accounts, no AI tokens, and zero uploads.
+            Upload your exported <code>Timeline.json</code> to make a 9:16 map video with start and
+            stop labels, a distance counter, and colors for each trip. No account needed.
           </p>
 
           <div className="landing-actions">
@@ -71,13 +66,13 @@ export function UploadScreen({
             </button>
             <button className="btn btn-outline" disabled={loading} onClick={onLoadDemo}>
               <Play size={14} />
-              Preview demo itinerary
+              Try demo
             </button>
           </div>
 
           <div className="landing-notes">
             <div className="note-block">
-              <h3>Export on Android</h3>
+              <h3>Android</h3>
               <ol>
                 <li>Settings → Location</li>
                 <li>Location services → Timeline</li>
@@ -85,7 +80,7 @@ export function UploadScreen({
               </ol>
             </div>
             <div className="note-block">
-              <h3>Export on iPhone</h3>
+              <h3>iPhone</h3>
               <ol>
                 <li>Google Maps → profile photo</li>
                 <li>Settings → Personal content</li>
@@ -122,10 +117,10 @@ export function UploadScreen({
               <Upload size={22} />
             </div>
             <div className="dropzone-title">
-              {loading ? 'Reading file locally…' : 'Drop Timeline.json here'}
+              {loading ? 'Reading file…' : 'Drop Timeline.json'}
             </div>
             <div className="dropzone-sub">
-              Accepts Android &amp; iOS on-device exports or legacy Google Takeout JSON files.
+              Works with Android, iPhone, and Google Takeout exports.
             </div>
           </div>
 
@@ -139,16 +134,15 @@ export function UploadScreen({
           <div className="privacy-foot">
             <Lock size={15} style={{ flexShrink: 0, marginTop: 2, color: '#2e6b52' }} />
             <span>
-              Your file stays in browser memory and is never sent to any server. Home &amp; Work
-              areas are automatically trimmed before rendering or exporting video.
+              Your file stays in this browser and isn&apos;t uploaded anywhere. Home and Work are
+              trimmed automatically.
             </span>
           </div>
         </div>
       </main>
 
       <footer className="landing-footer">
-        Background maps use free OpenStreetMap tiles (© OpenStreetMap contributors). Offline city
-        names powered by GeoNames (CC BY 4.0).
+        Map tiles by OpenStreetMap · City names by GeoNames (CC BY 4.0)
       </footer>
     </div>
   );

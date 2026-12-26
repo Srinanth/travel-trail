@@ -87,8 +87,8 @@ export function StudioView({
     aspectRatio: '9:16',
     durationSec: 28,
     fps: 30,
-    title: selectedYear === 'all' ? 'My Travels' : String(selectedYear),
-    subtitle: 'Year in Motion',
+    title: selectedYear === 'all' ? 'My Trips' : String(selectedYear),
+    subtitle: 'Travel History',
     lineWidth: 5,
     showStopLabels: true,
     showTripLabels: true,
@@ -212,10 +212,26 @@ export function StudioView({
     });
   };
 
-  const handleScrub = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const handleScrubAtClientX = (el: HTMLDivElement, clientX: number) => {
+    const rect = el.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
     setCurrentTime(frac * schedule.totalDurationSec);
+  };
+
+  const handleScrubPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    handleScrubAtClientX(e.currentTarget, e.clientX);
+  };
+
+  const handleScrubPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    handleScrubAtClientX(e.currentTarget, e.clientX);
+  };
+
+  const handleScrubPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
   };
 
   const jumpTrip = (delta: -1 | 1) => {
@@ -343,11 +359,8 @@ export function StudioView({
       {/* TOP BAR */}
       <header className="topbar">
         <div className="brand">
-          <img className="brand-icon" src="/icon.svg" alt="Trailback icon" />
-          <div className="brand-wordmark">
-            <span className="brand-name">Trailback</span>
-            <span className="brand-tagline">Atlas Studio</span>
-          </div>
+          <img className="brand-icon" src="/icon.svg" alt="Trailback" />
+          <span className="brand-name">Trailback</span>
         </div>
 
         <div className="topbar-right">
@@ -355,9 +368,9 @@ export function StudioView({
             <FileJson size={14} />
             <span>{timeline.fileName}</span>
           </div>
-          <span className="privacy-badge">
+          <span className="privacy-badge" title="Stays on your device">
             <ShieldCheck size={14} />
-            Local only
+            <span className="privacy-text">Local</span>
           </span>
           <button className="btn btn-outline btn-sm" onClick={onClearData}>
             Change file
@@ -368,7 +381,7 @@ export function StudioView({
             onClick={startExport}
           >
             <Download size={14} />
-            Export video
+            <span>Export</span>
           </button>
         </div>
       </header>
@@ -392,7 +405,7 @@ export function StudioView({
                     No matching trips
                   </h3>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', maxWidth: 260 }}>
-                    Lower the minimum distance filter or enable additional modes in the Trips tab.
+                    Lower the distance filter or turn on more modes.
                   </p>
                 </div>
               )}
@@ -402,10 +415,10 @@ export function StudioView({
           <div className="transport-bar">
             <div
               className="scrubber-track"
-              onClick={handleScrub}
-              onMouseMove={(e) => {
-                if (e.buttons === 1) handleScrub(e);
-              }}
+              onPointerDown={handleScrubPointerDown}
+              onPointerMove={handleScrubPointerMove}
+              onPointerUp={handleScrubPointerUp}
+              onPointerCancel={handleScrubPointerUp}
             >
               <div className="scrubber-bg">
                 {schedule.items.map((it) => (
@@ -565,12 +578,12 @@ export function StudioView({
                       />
                     </label>
                     <label className="field-label">
-                      Eyebrow
+                      Subtitle
                       <input
                         className="text-input"
                         value={config.subtitle}
                         onChange={(e) => updateConfig('subtitle', e.target.value)}
-                        placeholder="Year in Motion"
+                        placeholder="Travel History"
                       />
                     </label>
                   </div>
@@ -609,7 +622,7 @@ export function StudioView({
 
                   <div className="slider-row">
                     <div className="slider-head">
-                      <span>Route weight</span>
+                      <span>Line width</span>
                       <strong>{config.lineWidth}px</strong>
                     </div>
                     <input
@@ -623,7 +636,7 @@ export function StudioView({
                   </div>
                   <div className="slider-row">
                     <div className="slider-head">
-                      <span>Trail persistence</span>
+                      <span>Past routes opacity</span>
                       <strong>{Math.round(config.trailPersistence * 100)}%</strong>
                     </div>
                     <input
@@ -642,13 +655,13 @@ export function StudioView({
                   <div className="toggle-list">
                     {(
                       [
-                        ['showStopLabels', 'Start & stop map labels'],
-                        ['showKmCounter', 'Distance odometer'],
-                        ['showTripLabels', 'Bottom route caption card'],
-                        ['showDateBadge', 'Date & trip index'],
-                        ['showFinaleStats', 'Summary card at end'],
-                        ['showProgressBar', 'Bottom timeline rule'],
-                        ['showVignette', 'Paper edge fade'],
+                        ['showStopLabels', 'Start & stop labels'],
+                        ['showKmCounter', 'Distance counter'],
+                        ['showTripLabels', 'Trip card'],
+                        ['showDateBadge', 'Date & trip number'],
+                        ['showFinaleStats', 'End summary'],
+                        ['showProgressBar', 'Progress bar'],
+                        ['showVignette', 'Edge fade'],
                       ] as Array<[keyof AnimationConfig, string]>
                     ).map(([key, label]) => (
                       <div
@@ -734,9 +747,8 @@ export function StudioView({
                     <div className="section-label">Location names</div>
                     <div className="geocode-card">
                       <p>
-                        Major city names are matched <strong>offline</strong> automatically. To look
-                        up smaller towns, opt in below — only rounded ~1 km coordinates are sent to
-                        OpenStreetMap Nominatim (Home &amp; Work are skipped).
+                        City names load offline. For smaller towns, fetch them from OpenStreetMap
+                        (uses rounded ~1 km points and skips Home &amp; Work).
                       </p>
                       <button
                         className="btn btn-outline btn-sm"
@@ -895,29 +907,29 @@ export function StudioView({
                   <div className="privacy-box">
                     <strong>
                       <ShieldCheck size={15} />
-                      Processed locally in memory
+                      Stays on your device
                     </strong>
                     <p>
-                      Your <code>Timeline.json</code> never leaves this browser tab. There is no
-                      server, database, or analytics.
+                      Your <code>Timeline.json</code> is read in this browser tab only. Nothing is
+                      uploaded or stored.
                     </p>
                   </div>
                 </div>
 
                 <div className="inspector-section">
-                  <div className="section-label">Home &amp; Work protection</div>
+                  <div className="section-label">Home &amp; Work</div>
                   <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                     {timeline.privacyZones.length > 0 ? (
                       <>
-                        Detected{' '}
+                        Found{' '}
                         <strong style={{ color: 'var(--text-ink)' }}>
                           {timeline.privacyZones.length}
                         </strong>{' '}
                         Home/Work zone{timeline.privacyZones.length === 1 ? '' : 's'}. Coordinates
-                        are never shown in the interface or exported video.
+                        are never shown.
                       </>
                     ) : (
-                      'No Home or Work labels were found in this file. Routes render as recorded.'
+                      'No Home or Work labels found in this file.'
                     )}
                   </p>
 
@@ -926,7 +938,7 @@ export function StudioView({
                       className="toggle-row"
                       onClick={() => updateConfig('hidePrivacyZones', !config.hidePrivacyZones)}
                     >
-                      <span>Trim trips near Home &amp; Work</span>
+                      <span>Trim Home &amp; Work</span>
                       <span className={`switch ${config.hidePrivacyZones ? 'on' : ''}`} />
                     </div>
                     <div
@@ -935,7 +947,7 @@ export function StudioView({
                         updateConfig('showPrivacyRingPreview', !config.showPrivacyRingPreview)
                       }
                     >
-                      <span>Show trim ring in preview only</span>
+                      <span>Show hidden zone (preview)</span>
                       <span className={`switch ${config.showPrivacyRingPreview ? 'on' : ''}`} />
                     </div>
                   </div>
@@ -981,7 +993,7 @@ export function StudioView({
                 <div className="inspector-section">
                   <button className="btn btn-danger" onClick={onClearData}>
                     <Trash2 size={14} />
-                    Wipe data from memory
+                    Clear data
                   </button>
                 </div>
               </>
