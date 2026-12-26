@@ -1,0 +1,12 @@
+# Personal location data - NEVER commit!
+Timeline.json
+*.timeline.json
+takeout-*.json
+Records.json
+Location History.json
+
+# Build and dependencies
+node_modules/
+dist/
+.DS_Store
+*.log
