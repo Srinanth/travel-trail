@@ -481,7 +481,15 @@ export function StudioView({
                     {(Object.keys(TILE_STYLES) as TileStyleId[]).map((id) => {
                       const def = TILE_STYLES[id];
                       const swClass =
-                        id === 'warm-atlas' ? 'warm' : id === 'osm-standard' ? 'osm' : 'minimal';
+                        id === 'warm-atlas'
+                          ? 'warm'
+                          : id === 'osm-standard'
+                          ? 'osm'
+                          : id === 'satellite'
+                          ? 'satellite'
+                          : id === 'borders'
+                          ? 'borders'
+                          : 'minimal';
                       return (
                         <button
                           key={id}

@@ -63,7 +63,12 @@ export interface ParsedTimeline {
   dateRange: { start: number; end: number } | null;
 }
 
-export type TileStyleId = 'warm-atlas' | 'osm-standard' | 'minimal-light';
+export type TileStyleId =
+  | 'warm-atlas'
+  | 'osm-standard'
+  | 'minimal-light'
+  | 'satellite'
+  | 'borders';
 
 export type AspectRatioId = '9:16' | '1:1' | '16:9';
 

@@ -732,6 +732,16 @@ code {
     linear-gradient(125deg, #f5f4f1 48%, #e4e2dc 48%, #e4e2dc 54%, #eceae5 54%),
     linear-gradient(35deg, transparent 58%, rgba(23, 22, 20, 0.45) 59%, rgba(23, 22, 20, 0.45) 62%, transparent 63%);
 }
+.map-swatch.satellite {
+  background:
+    radial-gradient(circle at 72% 45%, #3d5d38 0%, #2a472f 42%, transparent 64%),
+    linear-gradient(125deg, #1b3d4f 34%, #2d5540 52%, #596342 84%);
+}
+.map-swatch.borders {
+  background:
+    linear-gradient(118deg, #cbe3f2 32%, #f1f5ea 32%, #f1f5ea 64%, #e8ede2 64%),
+    linear-gradient(35deg, transparent 54%, rgba(128, 102, 148, 0.72) 55%, rgba(128, 102, 148, 0.72) 58%, transparent 59%);
+}
 
 .map-option strong {
   font-size: 0.74rem;

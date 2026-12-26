@@ -9,18 +9,31 @@ export interface TileStyleDefinition {
   maxZoom: number;
   /** Optional CSS canvas filter applied strictly inside an isolated offscreen tile buffer */
   canvasFilter: string;
-  /** Shared cache bucket so switching styles reuses already-fetched OSM tiles instantly */
+  /** Shared cache bucket so switching styles reuses already-fetched tiles instantly */
   cacheGroup: string;
   urlTemplate: (z: number, x: number, y: number) => string;
+  /** Optional transparent reference overlay (e.g. boundaries/labels over satellite) */
+  overlayUrlTemplate?: (z: number, x: number, y: number) => string;
+  overlayCacheGroup?: string;
 }
 
 const osmUrl = (z: number, x: number, y: number) =>
   `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
 
+// Esri ArcGIS public tiles use {z}/{y}/{x} order (keyless, CORS enabled)
+const esriImageryUrl = (z: number, x: number, y: number) =>
+  `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+
+const esriBoundariesOverlayUrl = (z: number, x: number, y: number) =>
+  `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/${z}/${y}/${x}`;
+
+const esriBordersTopoUrl = (z: number, x: number, y: number) =>
+  `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${y}/${x}`;
+
 /**
- * Free, keyless OpenStreetMap tiles (zero API keys required).
- * Visual themes are graded inside an isolated offscreen tile canvas so CSS filters
- * never bleed onto route geometry, callout labels, or HUD typography.
+ * Free, keyless map tiles with `Access-Control-Allow-Origin: *` (zero API keys required,
+ * taint-free canvas MP4 export). Visual themes are graded inside an isolated offscreen tile
+ * canvas so CSS filters never bleed onto route geometry, callout labels, or HUD typography.
  */
 export const TILE_STYLES: Record<TileStyleId, TileStyleDefinition> = {
   'warm-atlas': {
@@ -56,6 +69,30 @@ export const TILE_STYLES: Record<TileStyleId, TileStyleDefinition> = {
     cacheGroup: 'osm',
     urlTemplate: osmUrl,
   },
+  satellite: {
+    id: 'satellite',
+    name: 'Satellite',
+    description: 'Aerial imagery with labels',
+    bgColor: '#1f3644',
+    attribution: 'Tiles © Esri, Maxar, Earthstar Geographics',
+    maxZoom: 18,
+    canvasFilter: 'none',
+    cacheGroup: 'esri-sat',
+    urlTemplate: esriImageryUrl,
+    overlayUrlTemplate: esriBoundariesOverlayUrl,
+    overlayCacheGroup: 'esri-ref',
+  },
+  borders: {
+    id: 'borders',
+    name: 'Borders',
+    description: 'Country & state boundaries',
+    bgColor: '#e8eef2',
+    attribution: 'Tiles © Esri, OpenStreetMap',
+    maxZoom: 18,
+    canvasFilter: 'none',
+    cacheGroup: 'esri-topo',
+    urlTemplate: esriBordersTopoUrl,
+  },
 };
 
 interface CachedTile {
@@ -81,8 +118,51 @@ export class TileCache {
     this.onTileLoad = cb;
   }
 
+  private keyForGroup(group: string, z: number, x: number, y: number): string {
+    return `${group}/${z}/${x}/${y}`;
+  }
+
   private key(style: TileStyleId, z: number, x: number, y: number): string {
-    return `${TILE_STYLES[style].cacheGroup}/${z}/${x}/${y}`;
+    return this.keyForGroup(TILE_STYLES[style].cacheGroup, z, x, y);
+  }
+
+  private requestByUrl(
+    group: string,
+    url: string,
+    z: number,
+    x: number,
+    y: number
+  ): HTMLImageElement | null {
+    const maxTile = Math.pow(2, z);
+    if (y < 0 || y >= maxTile) return null;
+    const wrappedX = ((x % maxTile) + maxTile) % maxTile;
+    const k = this.keyForGroup(group, z, wrappedX, y);
+    const existing = this.cache.get(k);
+    if (existing) {
+      existing.lastUsed = performance.now();
+      return existing.loaded ? existing.img : null;
+    }
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    const entry: CachedTile = { img, loaded: false, failed: false, lastUsed: performance.now() };
+    this.cache.set(k, entry);
+    this.pendingCount++;
+
+    img.onload = () => {
+      entry.loaded = true;
+      this.pendingCount = Math.max(0, this.pendingCount - 1);
+      this.evictIfNeeded();
+      this.onTileLoad?.();
+    };
+    img.onerror = () => {
+      entry.failed = true;
+      this.pendingCount = Math.max(0, this.pendingCount - 1);
+    };
+
+    img.src = url;
+    return null;
   }
 
   private evictIfNeeded() {
@@ -218,6 +298,28 @@ export class TileCache {
       }
     }
 
+    // Optional transparent reference overlay (e.g. country/state borders & labels on Satellite)
+    if (def.overlayUrlTemplate && def.overlayCacheGroup) {
+      for (let tx = minTX; tx <= maxTX; tx++) {
+        for (let ty = minTY; ty <= maxTY; ty++) {
+          const maxTile = Math.pow(2, tileZoom);
+          const wrappedX = ((tx % maxTile) + maxTile) % maxTile;
+          const overlayImg = this.requestByUrl(
+            def.overlayCacheGroup,
+            def.overlayUrlTemplate(tileZoom, wrappedX, ty),
+            tileZoom,
+            wrappedX,
+            ty
+          );
+          if (overlayImg) {
+            const destX = (tx / tileCount - cameraX) * worldScale + width * 0.5;
+            const destY = (ty / tileCount - cameraY) * worldScale + height * 0.5;
+            targetCtx.drawImage(overlayImg, destX, destY, tileScreenSize + 0.6, tileScreenSize + 0.6);
+          }
+        }
+      }
+    }
+
     if (!rCtx) return;
 
     if (def.canvasFilter && def.canvasFilter !== 'none') {
@@ -250,7 +352,7 @@ export class TileCache {
   ): Promise<void> {
     const def = TILE_STYLES[style];
     const requestedKeys = new Set<string>();
-    const coords: Array<{ z: number; x: number; y: number }> = [];
+    const coords: Array<{ z: number; x: number; y: number; key: string; url: string }> = [];
 
     for (const cam of cameras) {
       const tileZoom = Math.max(1, Math.min(def.maxZoom, Math.round(cam.zoom)));
@@ -270,13 +372,32 @@ export class TileCache {
           const k = this.key(style, tileZoom, wrappedX, ty);
           if (!requestedKeys.has(k)) {
             requestedKeys.add(k);
-            coords.push({ z: tileZoom, x: wrappedX, y: ty });
+            coords.push({
+              z: tileZoom,
+              x: wrappedX,
+              y: ty,
+              key: k,
+              url: def.urlTemplate(tileZoom, wrappedX, ty),
+            });
+          }
+          if (def.overlayUrlTemplate && def.overlayCacheGroup) {
+            const ok = this.keyForGroup(def.overlayCacheGroup, tileZoom, wrappedX, ty);
+            if (!requestedKeys.has(ok)) {
+              requestedKeys.add(ok);
+              coords.push({
+                z: tileZoom,
+                x: wrappedX,
+                y: ty,
+                key: ok,
+                url: def.overlayUrlTemplate(tileZoom, wrappedX, ty),
+              });
+            }
           }
         }
       }
     }
 
-    const capped = coords.slice(0, 180);
+    const capped = coords.slice(0, def.overlayUrlTemplate ? 260 : 180);
     if (capped.length === 0) {
       onProgress?.(1);
       return;
@@ -286,10 +407,9 @@ export class TileCache {
     const concurrency = 6;
     let cursor = 0;
 
-    const loadOne = (c: { z: number; x: number; y: number }) =>
+    const loadOne = (c: { z: number; x: number; y: number; key: string; url: string }) =>
       new Promise<void>((resolve) => {
-        const k = this.key(style, c.z, c.x, c.y);
-        const existing = this.cache.get(k);
+        const existing = this.cache.get(c.key);
         if (existing && (existing.loaded || existing.failed)) {
           completed++;
           onProgress?.(completed / capped.length);
@@ -300,7 +420,7 @@ export class TileCache {
         img.crossOrigin = 'anonymous';
         img.decoding = 'async';
         const entry: CachedTile = { img, loaded: false, failed: false, lastUsed: performance.now() };
-        this.cache.set(k, entry);
+        this.cache.set(c.key, entry);
 
         const done = () => {
           completed++;
@@ -323,7 +443,7 @@ export class TileCache {
           entry.failed = true;
           done();
         };
-        img.src = def.urlTemplate(c.z, c.x, c.y);
+        img.src = c.url;
       });
 
     const workers = Array.from({ length: concurrency }, async () => {
