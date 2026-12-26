@@ -134,8 +134,8 @@ export function UploadScreen({
           <div className="privacy-foot">
             <Lock size={15} style={{ flexShrink: 0, marginTop: 2, color: '#2e6b52' }} />
             <span>
-              Your file stays in this browser and isn&apos;t uploaded anywhere. Home and Work are
-              trimmed automatically.
+              Your file stays in this browser and isn&apos;t uploaded anywhere. Your Home and Work
+              streets are hidden automatically.
             </span>
           </div>
         </div>

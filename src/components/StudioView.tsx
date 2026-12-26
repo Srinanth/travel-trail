@@ -917,7 +917,7 @@ export function StudioView({
                 </div>
 
                 <div className="inspector-section">
-                  <div className="section-label">Home &amp; Work</div>
+                  <div className="section-label">Hide your addresses</div>
                   <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                     {timeline.privacyZones.length > 0 ? (
                       <>
@@ -925,11 +925,12 @@ export function StudioView({
                         <strong style={{ color: 'var(--text-ink)' }}>
                           {timeline.privacyZones.length}
                         </strong>{' '}
-                        Home/Work zone{timeline.privacyZones.length === 1 ? '' : 's'}. Coordinates
-                        are never shown.
+                        Home/Work area{timeline.privacyZones.length === 1 ? '' : 's'}. Trips inside
+                        this radius are cut short so your exact street won&apos;t appear in the
+                        video.
                       </>
                     ) : (
-                      'No Home or Work labels found in this file.'
+                      'No Home or Work areas found in this file.'
                     )}
                   </p>
 
@@ -938,7 +939,7 @@ export function StudioView({
                       className="toggle-row"
                       onClick={() => updateConfig('hidePrivacyZones', !config.hidePrivacyZones)}
                     >
-                      <span>Trim Home &amp; Work</span>
+                      <span>Hide Home &amp; Work streets</span>
                       <span className={`switch ${config.hidePrivacyZones ? 'on' : ''}`} />
                     </div>
                     <div
@@ -947,14 +948,14 @@ export function StudioView({
                         updateConfig('showPrivacyRingPreview', !config.showPrivacyRingPreview)
                       }
                     >
-                      <span>Show hidden zone (preview)</span>
+                      <span>Show hidden area circle (preview only)</span>
                       <span className={`switch ${config.showPrivacyRingPreview ? 'on' : ''}`} />
                     </div>
                   </div>
 
                   <div className="slider-row">
                     <div className="slider-head">
-                      <span>Trim radius</span>
+                      <span>Hidden area size</span>
                       <strong>{config.privacyRadiusKm.toFixed(1)} km</strong>
                     </div>
                     <input
